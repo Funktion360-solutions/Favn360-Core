@@ -17,7 +17,7 @@ export default function SyntheticDemoPage() {
   const [period, setPeriod] = useState<"all" | "first" | "second">("all");
   const [view, setView] = useState<"diary" | "report">("diary");
   const visible = period === "all" ? entries : period === "first" ? entries.slice(0, 3) : entries.slice(3);
-  const minutes = visible.reduce((sum, entry) => sum + entry.minutes, 0);
+  const minutes = visible.reduce<number>((sum, entry) => sum + entry.minutes, 0);
   const planned = visible.length * 150;
   const duration = (value: number) => `${Math.floor(value / 60)} t. ${value % 60} min.`;
   const periodLabel = period === "all" ? "9.–20. november 2026" : period === "first" ? "9.–13. november 2026" : "16.–20. november 2026";
