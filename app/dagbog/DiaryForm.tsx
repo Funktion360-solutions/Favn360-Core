@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { copenhagenDateKey } from "@/app/kalender/time";
+import { calculateWorkMinutes } from "@/lib/practice-schedule";
 import { Save } from "lucide-react";
 import {
   CheckboxGroup,
@@ -92,10 +93,45 @@ function DiaryScale({ label, name, defaultValue }: { label: string; name: string
   );
 }
 
+function formatMinutes(minutes: number) {
+  return `${Math.floor(minutes / 60)} t. ${minutes % 60} min.`;
+}
+
+function AttendancePreview({ start, end, breaks }: { start: string; end: string; breaks: string }) {
+  const total = calculateWorkMinutes(start, end);
+  const pauseMinutes = breaks.trim() === "" ? null : Number(breaks);
+  const validPauses = pauseMinutes !== null && Number.isInteger(pauseMinutes) && pauseMinutes >= 0 && total !== null && pauseMinutes <= total;
+  return (
+    <div aria-live="polite" className="grid gap-3 rounded-xl bg-funktion-pale p-4">
+      <p className="text-sm font-semibold text-funktion-blue">Dit fremmøde</p>
+      {start && end && total === null ? (
+        <p className="text-sm text-red-800">Sluttiden må ikke være før mødetiden.</p>
+      ) : total === null ? (
+        <p className="text-sm text-black/70">Angiv møde- og sluttid for at beregne dit fremmøde.</p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg bg-white p-3"><p className="text-xs text-black/65">Fremmøde inkl. pauser</p><p className="mt-1 text-lg font-semibold text-funktion-blue">{formatMinutes(total)}</p></div>
+            <div className="rounded-lg bg-white p-3"><p className="text-xs text-black/65">Registrerede pauser</p><p className="mt-1 text-lg font-semibold text-funktion-blue">{validPauses ? formatMinutes(pauseMinutes) : "Ikke beregnet"}</p></div>
+            <div className="rounded-lg bg-white p-3"><p className="text-xs text-black/65">Tid ekskl. pauser</p><p className="mt-1 text-lg font-semibold text-funktion-blue">{validPauses ? formatMinutes(total - pauseMinutes) : "Ikke beregnet"}</p></div>
+          </div>
+          {pauseMinutes !== null && !validPauses ? <p className="text-sm text-red-800">Kontrollér pausetiden i afsnittet Opgaver, pauser og funktion.</p> : null}
+          <p className="text-xs leading-5 text-black/65">Tiderne er beregnet ud fra dine registreringer. Tid ekskl. pauser er ikke et mål for effektiv arbejdstid eller arbejdsevne.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function DiaryForm({ entry }: DiaryFormProps) {
   const [state, formAction, isPending] = useActionState(saveDiaryEntry, initialState);
   const today = copenhagenDateKey(new Date());
   const [dirty, setDirty] = useState(false);
+  const [attendance, setAttendance] = useState(() => ({
+    start: String(entryValue(entry, "actual_start_time") ?? ""),
+    end: String(entryValue(entry, "actual_end_time") ?? ""),
+    breaks: String(entryValue(entry, "break_length", "break_total_minutes") ?? "")
+  }));
 
   useEffect(() => {
     if (!dirty || state.ok) return;
@@ -107,7 +143,15 @@ export function DiaryForm({ entry }: DiaryFormProps) {
   return (
     <form
       action={formAction}
-      onChange={() => setDirty(true)}
+      onChange={(event) => {
+        setDirty(true);
+        const data = new FormData(event.currentTarget);
+        setAttendance({
+          start: String(data.get("actual_start_time") ?? ""),
+          end: String(data.get("actual_end_time") ?? ""),
+          breaks: String(data.get("break_length") ?? "")
+        });
+      }}
       onInvalidCapture={(event) => {
         let section = (event.target as HTMLElement).closest("details");
         while (section) {
@@ -178,6 +222,7 @@ export function DiaryForm({ entry }: DiaryFormProps) {
           <RadioGroup legend="Har der været praktikdag i dag?" name="was_practice_day" defaultValue={boolValue(entry, "was_practice_day", "had_practice_day")} />
           <div className="grid gap-3 sm:grid-cols-2"><TimeField label="Faktisk mødetid" name="actual_start_time" defaultValue={entryValue(entry, "actual_start_time")} />
           <TimeField label="Faktisk sluttid" name="actual_end_time" defaultValue={entryValue(entry, "actual_end_time")} /></div>
+          <AttendancePreview {...attendance} />
           <RadioGroup legend="Fravær" name="absence" defaultValue={boolValue(entry, "absence")} />
           <TextAreaField label="Fraværsårsag" name="absence_reason" defaultValue={entryValue(entry, "absence_reason")} />
           <TextAreaField label="Hvilke arbejdsopgaver har du udført?" name="work_notes" defaultValue={entryValue(entry, "work_notes")} />
@@ -189,7 +234,7 @@ export function DiaryForm({ entry }: DiaryFormProps) {
           <TextAreaField label="Hvad er gået godt?" name="went_well_work" defaultValue={entryValue(entry, "went_well_work", "work_went_well")} />
           <TextAreaField label="Hvad har været svært?" name="difficult_work" defaultValue={entryValue(entry, "difficult_work", "work_difficulties")} />
           <InputField label="Har mængden af arbejdsopgaver været passende?" name="workload_fit" defaultValue={entryValue(entry, "workload_fit", "workload_suitable")} />
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-2"><span className="font-medium">Antal pauser</span><input type="number" min={0} step={1} name="break_count" defaultValue={entryValue(entry, "break_count") ?? ""} className="focus-ring rounded-lg border border-funktion-line bg-white px-4 py-3" /></label>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-2"><span className="font-medium">Antal pauser</span><input type="number" min={0} max={1440} step={1} name="break_count" defaultValue={entryValue(entry, "break_count") ?? ""} className="focus-ring rounded-lg border border-funktion-line bg-white px-4 py-3" /></label>
           <label className="grid gap-2"><span className="font-medium">Samlet pausetid (minutter)</span><input type="number" min={0} max={1440} step={1} name="break_length" defaultValue={entryValue(entry, "break_length", "break_total_minutes") ?? ""} className="focus-ring rounded-lg border border-funktion-line bg-white px-4 py-3" /></label>
           <DiaryScale label="Belastning/pres 1-10" name="work_pressure" defaultValue={entryValue(entry, "work_pressure", "pressure_level")} />
           <DiaryScale label="Funktionsniveau 1-10" name="function_level" defaultValue={entryValue(entry, "function_level", "functional_level")} /></div>
