@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BriefcaseBusiness, CalendarDays, ClipboardList, FileText, FlaskConical, LayoutDashboard, LogOut, MessageSquarePlus, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ClipboardList, FileText, FlaskConical, HeartPulse, LayoutDashboard, LogOut, MessageSquarePlus, UserRound } from "lucide-react";
 import type { CurrentUser } from "@/lib/auth";
 import { MessageModal } from "./MessageModal";
 
@@ -9,6 +9,7 @@ const navItems = [
   { href: "/dashboard/admin/ansogninger", label: "Ansøgninger", icon: ClipboardList, roles: ["administrator"] },
   { href: "/dashboard/admin/product-operations", label: "Product Operations", icon: FlaskConical, roles: ["administrator"] },
   { href: "/dagbog", label: "Dagbog", icon: ClipboardList, roles: ["citizen"] },
+  { href: "/hverdag", label: "Min hverdag", icon: HeartPulse, roles: ["citizen"] },
   { href: "/praktik", label: "Min praktik", icon: BriefcaseBusiness, roles: ["citizen"] },
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/feedback-beta", label: "Feedback & Beta", icon: MessageSquarePlus },
