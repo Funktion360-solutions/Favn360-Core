@@ -43,6 +43,21 @@ function plannedMinutes(events: CalendarEvent[]) {
   return relevant.length ? total : null;
 }
 
+function DiaryNotes({ entry }: { entry: DiaryEntry }) {
+  const values = entry as unknown as Record<string, unknown>;
+  const items = [
+    ["Arbejdsopgaver", values.work_notes],
+    ["Opgaver jeg måtte stoppe eller springe over", values.skipped_or_stopped_tasks],
+    ["Begrænsninger", values.limited_tasks],
+    ["Det, der gik godt", values.work_went_well ?? values.went_well_work],
+    ["Det, der var svært", values.work_difficulties ?? values.difficult_work],
+    ["Mine pauser", values.break_description],
+    ["Fraværsårsag", values.absence_reason]
+  ].filter((item) => typeof item[1] === "string" && item[1].trim() !== "");
+  if (!items.length) return null;
+  return <details className="mt-4 rounded-lg border border-funktion-line p-3"><summary className="focus-ring cursor-pointer font-medium text-funktion-blue">Mine noter fra dagen</summary><dl className="mt-3 grid gap-3 sm:grid-cols-2">{items.map(([label, text]) => <div key={String(label)}><dt className="text-sm font-semibold">{String(label)}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-black/75">{String(text)}</dd></div>)}</dl></details>;
+}
+
 function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return <div className="rounded-2xl border border-funktion-line bg-white p-5 shadow-calm"><p className="text-sm font-medium text-black/65">{label}</p><p className="mt-2 text-2xl font-semibold text-funktion-blue">{value}</p><p className="mt-2 text-xs leading-5 text-black/65">{detail}</p></div>;
 }
@@ -131,6 +146,9 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             <Metric label="Registreret fremmøde" value={practiceDuration(!diaries.warning && measured.length ? actual : null)} detail={`${measured.length} af ${practiceEntries.length} registrerede praktikdage med fremmødetid. Inkl. eventuelle pauser.`} />
             <Metric label="Registrerede pauser" value={practiceDuration(!diaries.warning && pauses.length ? pauseTotal : null)} detail={`Pausetid angivet på ${pauses.length} af ${measured.length} dage med fremmødetid.`} />
           </div>
+          {!diaries.warning ? <div className="rounded-xl border border-funktion-line bg-white p-4 text-sm leading-6">
+            <span className="font-semibold text-funktion-blue">{days.filter((day) => day.diary?.absence).length}</span> dage med registreret fravær · <span className="font-semibold text-funktion-blue">{days.filter((day) => day.diary?.draft).length}</span> kladder · <span className="font-semibold text-funktion-blue">{days.filter((day) => day.key <= today && !day.entry).length}</span> dage uden dagbog til og med i dag.
+          </div> : null}
           <section className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold text-funktion-blue">Min uge</h2><Link href="/kalender" className="focus-ring inline-flex items-center gap-2 rounded-lg border border-funktion-line px-3 py-2 text-sm font-medium"><CalendarDays className="h-4 w-4" /> Åbn kalender</Link></div>
             {days.map((day) => <article key={day.key} className={`rounded-xl border bg-white p-4 sm:p-5 ${day.key === today ? "border-funktion-blue" : "border-funktion-line"}`}>
@@ -139,6 +157,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
                 <div><p className="text-sm font-medium">Planlagte aftaler</p>{calendarWarning ? <p className="text-sm text-black/65">Ikke tilgængelige</p> : day.events.length ? <ul className="mt-2 grid gap-1 text-sm">{day.events.map((event) => <li key={event.id} className="rounded-lg bg-funktion-pale p-2">{event.title} · {event.all_day ? "Hele dagen" : copenhagenTimeValue(event.start_time) + "–" + copenhagenTimeValue(event.end_time)}{event.status === "cancelled" ? " · Aflyst" : event.status === "missed" ? " · Udeblevet" : event.status === "completed" ? " · Gennemført" : ""}</li>)}</ul> : <p className="mt-1 text-sm text-black/65">Ingen praktikaftaler registreret</p>}</div>
                 <div><p className="text-sm font-medium">Min dagbog</p>{diaries.warning ? <p className="text-sm text-black/65">Ikke tilgængelig</p> : day.entry && day.diary ? <div className="mt-1 grid gap-2 text-sm"><p>{day.diary.absence ? "Fravær registreret" : day.diary.practice ? practiceDuration(day.diary.minutes) + " fremmøde" : "Ingen praktik angivet"}{day.diary.draft ? " · Kladde" : ""}</p><Link className="focus-ring inline-flex w-fit items-center gap-2 font-semibold text-funktion-blue underline" href={`/dagbog/${day.entry.id}`}><BookOpen className="h-4 w-4" /> Se dagbog</Link></div> : <p className="mt-1 text-sm text-black/65">{day.key > today ? "Fremtidig dag" : "Ingen dagbog registreret"}{day.key === today ? <Link href="/dagbog" className="ml-2 font-semibold text-funktion-blue underline">Skriv dagbog</Link> : null}</p>}</div>
               </div>
+              {!diaries.warning && day.entry ? <DiaryNotes entry={day.entry} /> : null}
             </article>)}
           </section>
           <p className="rounded-xl bg-funktion-pale p-4 text-sm leading-6 text-black/75">Manglende registrering betyder ikke fravær. Kladder kan indgå i tallene og er markeret i ugeoversigten. Fremmøde og pauser dokumenterer ikke i sig selv arbejdsevne.</p>
