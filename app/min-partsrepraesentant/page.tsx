@@ -12,7 +12,9 @@ type Representative = { id: string; display_name: string; company_name: string |
 const labels: Record<string, string> = { active: "Aktiv", pending: "Afventer", accepted: "Accepteret", rejected: "Afvist", cancelled: "Annulleret", ended: "Afsluttet", suspended: "Suspenderet" };
 function date(value: string | null) { return value ? new Date(value).toLocaleDateString("da-DK", { timeZone: "Europe/Copenhagen" }) : "Ikke angivet"; }
 
-export default async function MyRepresentativePage() {
+export default async function MyRepresentativePage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
+  const params = await searchParams;
+  const errors: Record<string, string> = { profile: "Din profil er ikke tilgængelig.", invalid: "Anmodningen er ugyldig eller for lang.", unavailable: "Partsrepræsentanten modtager ikke nye anmodninger lige nu.", read: "Anmodninger og tilknytninger kunne ikke kontrolleres.", active: "Du har allerede en aktiv tilknytning.", pending: "Du har allerede sendt en anmodning til denne partsrepræsentant.", send: "Anmodningen kunne ikke sendes." };
   const user = await requireUser("citizen");
   const { citizen, warning } = hasSupabaseEnv() ? await getCitizenByUserId(user.id) : { citizen: null, warning: "Databasen er ikke tilgængelig." };
   let links: Relation[] = [];
@@ -41,6 +43,8 @@ export default async function MyRepresentativePage() {
   const profileName = (id: string) => profiles.find((profile) => profile.id === id)?.display_name ?? "Partsrepræsentant (profil ikke tilgængelig)";
   return <AppShell user={user}><div className="mx-auto grid max-w-5xl gap-6">
     <header className="rounded-2xl bg-funktion-blue p-6 text-white sm:p-8"><UsersRound className="mb-4 h-8 w-8" aria-hidden="true" /><p className="text-sm text-white/80">Mit samarbejde</p><h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Min partsrepræsentant</h1><p className="mt-3 max-w-xl leading-7 text-white/90">Favn360 er dit eget værktøj. Du kan bruge dagbogen uden at have en partsrepræsentant.</p><Link href="/find-partsrepraesentant" className="focus-ring mt-5 inline-flex rounded-xl bg-white px-4 py-3 font-semibold text-funktion-blue">Find en partsrepræsentant</Link></header>
+    {params.error && Object.hasOwn(errors, params.error) ? <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">{errors[params.error]}</p> : null}
+    {params.sent === "1" ? <p role="status" className="rounded-xl bg-funktion-pale p-4 text-funktion-blue">Anmodningen er sendt. Se status nedenfor.</p> : null}
     {warning || readError ? <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">{warning ?? "Samarbejdsoplysningerne kunne ikke hentes. Der kan stadig være en aktiv tilknytning."}</p> : null}
     {citizen && !readError ? <>
       <section className="grid gap-3"><h2 className="text-xl font-semibold text-funktion-blue">Mit aktive samarbejde</h2>{active.length ? active.map((link) => <article key={link.id} className="rounded-2xl border border-funktion-line bg-white p-5"><p className="text-sm font-medium text-funktion-blue">Aktiv tilknytning</p><h3 className="mt-2 text-xl font-semibold">{profileName(link.representative_id)}</h3><p className="mt-2 text-sm text-black/70">Tilknyttet siden {date(link.started_at)}</p><p className="mt-3 flex items-center gap-2 text-sm"><MessageCircle className="h-4 w-4" /> Beskeder findes i portalens topmenu. Del ikke fortrolige oplysninger, før adgangsforholdene er afklaret.</p><Link href="/moeder" className="focus-ring mt-4 inline-flex rounded-lg border border-funktion-line px-4 py-3 font-semibold text-funktion-blue">Mine møder</Link></article>) : <div className="rounded-2xl border border-funktion-line bg-white p-5"><h3 className="font-semibold">Ingen aktiv tilknytning registreret</h3><p className="mt-2 text-sm text-black/70">Du kan fortsat bruge alle dine personlige værktøjer.</p></div>}</section>
