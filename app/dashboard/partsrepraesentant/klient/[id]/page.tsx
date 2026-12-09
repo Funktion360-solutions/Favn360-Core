@@ -64,6 +64,8 @@ async function createCaseNote(citizenId: string, formData: FormData) {
     .from("representative_profiles")
     .select("id")
     .eq("user_id", user.id)
+    .eq("approved_by_admin", true)
+    .eq("suspended", false)
     .single();
 
   if (!representative) return;
@@ -82,7 +84,7 @@ async function createCaseNote(citizenId: string, formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
 
-  if (!body) return;
+  if (!body || body.length > 16000 || title.length > 160) return;
 
   await supabase.from("citizen_case_notes").insert({
     citizen_id: citizenId,
@@ -106,6 +108,8 @@ async function deleteDocument(citizenId: string, documentId: string) {
     .from("representative_profiles")
     .select("id")
     .eq("user_id", user.id)
+    .eq("approved_by_admin", true)
+    .eq("suspended", false)
     .maybeSingle();
 
   if (!representative) return;
@@ -122,20 +126,22 @@ async function deleteDocument(citizenId: string, documentId: string) {
 
   const { data: document } = await supabase
     .from("documents")
-    .select("id,file_path")
+    .select("id,file_path,uploaded_by")
     .eq("id", documentId)
     .eq("citizen_id", citizenId)
     .maybeSingle();
 
-  if (!document?.file_path || !document.file_path.startsWith(`${citizenId}/`)) return;
+  if (document?.uploaded_by !== user.id || !document?.file_path || !document.file_path.startsWith(`${citizenId}/`)) return;
 
-  const { error: deleteError } = await supabase
+  const { data: deleted, error: deleteError } = await supabase
     .from("documents")
     .delete()
     .eq("id", document.id)
-    .eq("citizen_id", citizenId);
+    .eq("citizen_id", citizenId)
+    .eq("uploaded_by", user.id)
+    .select("id").maybeSingle();
 
-  if (!deleteError) {
+  if (!deleteError && deleted) {
     await supabase.storage.from(DOCUMENT_BUCKET).remove([document.file_path]);
   }
 
@@ -155,6 +161,8 @@ export default async function RepresentativeClientPage({
     .from("representative_profiles")
     .select("id")
     .eq("user_id", user.id)
+    .eq("approved_by_admin", true)
+    .eq("suspended", false)
     .single();
 
   if (!representative) notFound();
@@ -238,6 +246,7 @@ export default async function RepresentativeClientPage({
     .from("calendar_events")
     .select("id,citizen_id,title,description,location,event_type,status,visibility,start_time,end_time,all_day,source")
     .eq("citizen_id", citizen.id)
+    .neq("visibility", "private")
     .order("start_time", { ascending: true });
 
   const trendData = buildTrendData(diaryEntries ?? []);
