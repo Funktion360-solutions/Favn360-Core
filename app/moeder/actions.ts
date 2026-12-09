@@ -58,12 +58,12 @@ export async function saveMeetingNotes(_state: MeetingState, formData: FormData)
   const notes = formData.get("notes");
   const previous = formData.get("previous");
   const previousWasNull = formData.get("previous_was_null") === "yes";
-  if (!session || !meetingId(id) || !validMeetingNotes(notes) || !validMeetingNotes(previous)) return { ok: false, message: "Noterne kunne ikke gemmes. Kontrollér længden og din adgang." };
+  if (!session || !meetingId(id) || !validMeetingNotes(notes) || !validMeetingNotes(previous)) return { ..._state, ok: false, message: "Noterne kunne ikke gemmes. Kontrollér længden og din adgang." };
   const supabase = await createClient();
   let query = supabase.from("calendar_events").update({ description: notes || null }).eq("id", id).eq("citizen_id", session.citizen.id).eq("event_type", "meeting").eq("visibility", "private");
   query = previousWasNull ? query.is("description", null) : query.eq("description", previous);
   const { data, error } = await query.select("id").maybeSingle();
-  if (error || !data) return { ok: false, message: "Noterne kunne ikke gemmes. Mødet kan være ændret, slettet eller delt. Bevar din tekst, og kontrollér mødet igen." };
+  if (error || !data) return { ..._state, ok: false, message: "Noterne kunne ikke gemmes. Mødet kan være ændret, slettet eller delt. Bevar din tekst, og kontrollér mødet igen." };
   refreshMeeting(id);
   return { ok: true, message: "Dine mødenoter er gemt.", savedNotes: notes };
 }
