@@ -118,6 +118,10 @@ export async function createCalendarEvent(formData: FormData) {
   }
 
   revalidatePath("/kalender");
+  revalidatePath("/praktik");
+  revalidatePath("/moeder");
+  revalidatePath("/moeder/[id]", "page");
+  revalidatePath("/dashboard/borger");
   actionRedirect({ status: "Aftalen er oprettet." });
 }
 
@@ -169,6 +173,10 @@ export async function updateCalendarEvent(formData: FormData) {
   }
 
   revalidatePath("/kalender");
+  revalidatePath("/praktik");
+  revalidatePath("/moeder");
+  revalidatePath("/moeder/[id]", "page");
+  revalidatePath("/dashboard/borger");
   actionRedirect({ status: "Aftalen er opdateret." });
 }
 
@@ -205,6 +213,10 @@ export async function updateCalendarEventStatus(formData: FormData) {
   }
 
   revalidatePath("/kalender");
+  revalidatePath("/praktik");
+  revalidatePath("/moeder");
+  revalidatePath("/moeder/[id]", "page");
+  revalidatePath("/dashboard/borger");
   actionRedirect({ status: status === "completed" ? "Aftalen er markeret som gennemført." : "Aftalen er markeret som aflyst." });
 }
 
@@ -236,5 +248,9 @@ export async function deleteCalendarEvent(formData: FormData) {
   }
 
   revalidatePath("/kalender");
+  revalidatePath("/praktik");
+  revalidatePath("/moeder");
+  revalidatePath("/moeder/[id]", "page");
+  revalidatePath("/dashboard/borger");
   actionRedirect({ status: "Aftalen er slettet." });
 }

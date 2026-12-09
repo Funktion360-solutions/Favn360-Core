@@ -1,16 +1,25 @@
 import Link from "next/link";
-import { CalendarDays, ClipboardList, FileText, FlaskConical, LayoutDashboard, LogOut, MessageSquarePlus, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ClipboardList, ContactRound, FileText, FlaskConical, FolderOpen, HeartPulse, LayoutDashboard, LogOut, MessageSquarePlus, ShieldCheck, Target, UserRound, UsersRound } from "lucide-react";
 import type { CurrentUser } from "@/lib/auth";
 import { MessageModal } from "./MessageModal";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["citizen", "administrator"] },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["citizen", "administrator", "representative"] },
   { href: "/dashboard/admin", label: "Administration", icon: FileText, roles: ["administrator"] },
   { href: "/dashboard/admin/ansogninger", label: "Ansøgninger", icon: ClipboardList, roles: ["administrator"] },
   { href: "/dashboard/admin/product-operations", label: "Product Operations", icon: FlaskConical, roles: ["administrator"] },
   { href: "/dagbog", label: "Dagbog", icon: ClipboardList, roles: ["citizen"] },
+  { href: "/hverdag", label: "Min hverdag", icon: HeartPulse, roles: ["citizen"] },
+  { href: "/praktik", label: "Min praktik", icon: BriefcaseBusiness, roles: ["citizen"] },
+  { href: "/udvikling", label: "Min udvikling", icon: ChartNoAxesCombined, roles: ["citizen"] },
+  { href: "/maal", label: "Mine mål", icon: Target, roles: ["citizen"] },
+  { href: "/kontakter", label: "Mine kontakter", icon: ContactRound, roles: ["citizen"] },
+  { href: "/dokumenter", label: "Mine dokumenter", icon: FolderOpen, roles: ["citizen"] },
+  { href: "/min-partsrepraesentant", label: "Min partsrepræsentant", icon: UsersRound, roles: ["citizen"] },
+  { href: "/moeder", label: "Mine møder", icon: UsersRound, roles: ["citizen"] },
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/feedback-beta", label: "Feedback & Beta", icon: MessageSquarePlus },
+  { href: "/rettigheder", label: "Mine rettigheder", icon: ShieldCheck, roles: ["citizen"] },
   { href: "/profil", label: "Min profil", icon: UserRound }
 ];
 
@@ -27,7 +36,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="rounded bg-funktion-pale px-3 py-2 text-black">
-              {user.fullName} · {user.role === "administrator" ? "Administrator" : user.role === "citizen" ? "Borger" : "Rolle ikke angivet"}
+              {user.fullName} · {user.role === "administrator" ? "Administrator" : user.role === "citizen" ? "Borger" : user.role === "representative" ? "Partsrepræsentant" : "Rolle ikke angivet"}
             </span>
             {user.role === "citizen" || user.role === "representative" ? (
               <MessageModal user={user} />
@@ -54,12 +63,12 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
                 className="focus-ring inline-flex min-w-fit items-center gap-2 rounded border border-funktion-line px-4 py-3 text-sm font-medium text-black hover:bg-funktion-pale"
               >
                 <Icon className="h-4 w-4 text-funktion-blue" />
-                {item.label}
+                {item.href === "/dashboard" ? (user.role === "citizen" ? "Mit overblik" : user.role === "representative" ? "Mine klienter" : item.label) : item.label}
               </Link>
             );
           })}
         </nav>
-        <main>{children}</main>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );

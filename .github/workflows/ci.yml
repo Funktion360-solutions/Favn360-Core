@@ -32,6 +32,11 @@ jobs:
       - run: npm run check:secrets
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:practice
+      - run: npm run test:everyday
+      - run: npm run test:documents
+      - run: npm run test:meetings
+      - run: npm run test:personal
       - run: npm audit --audit-level=high
       - run: npm run build
 

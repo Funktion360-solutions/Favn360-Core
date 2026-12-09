@@ -26,16 +26,14 @@ async function createRepresentativeRequest(
 
   const { citizen } = await getCitizenByUserId(user.id);
 
-  if (!citizen) {
-    return;
-  }
+  if (!citizen) redirect("/min-partsrepraesentant?error=profile");
 
   const parsed = requestSchema.safeParse({
     representativeId,
     message: String(formData.get("message") ?? "")
   });
 
-  if (!parsed.success) return;
+  if (!parsed.success) redirect("/min-partsrepraesentant?error=invalid");
 
   const { data: representative } = await supabase
     .from("representative_profiles")
@@ -43,10 +41,19 @@ async function createRepresentativeRequest(
     .eq("id", parsed.data.representativeId)
     .eq("approved_by_admin", true)
     .eq("public_profile", true)
+    .eq("accepts_new_clients", true)
     .eq("suspended", false)
     .maybeSingle();
 
-  if (!representative) return;
+  if (!representative) redirect("/min-partsrepraesentant?error=unavailable");
+
+  const [active, pending] = await Promise.all([
+    supabase.from("citizen_representative_links").select("id").eq("citizen_id", citizen.id).eq("status", "active").limit(1),
+    supabase.from("representative_requests").select("id").eq("citizen_id", citizen.id).eq("representative_id", representative.id).eq("status", "pending").limit(1)
+  ]);
+  if (active.error || pending.error) redirect("/min-partsrepraesentant?error=read");
+  if (active.data?.length) redirect("/min-partsrepraesentant?error=active");
+  if (pending.data?.length) redirect("/min-partsrepraesentant?error=pending");
 
   const { error } = await supabase
     .from("representative_requests")
@@ -59,12 +66,13 @@ async function createRepresentativeRequest(
 
   if (error) {
     console.error("[favn360] Representative request could not be created.", { code: error.code });
-    return;
+    redirect("/min-partsrepraesentant?error=send");
   }
 
   revalidatePath("/dashboard/partsrepraesentant");
 
-  redirect("/dashboard/borger");
+  revalidatePath("/min-partsrepraesentant");
+  redirect("/min-partsrepraesentant?sent=1");
 }
 
 export default async function RepresentativeRequestPage({
@@ -89,6 +97,7 @@ export default async function RepresentativeRequestPage({
     .eq("id", id)
     .eq("approved_by_admin", true)
     .eq("public_profile", true)
+    .eq("accepts_new_clients", true)
     .eq("suspended", false)
     .single();
 
@@ -105,7 +114,7 @@ export default async function RepresentativeRequestPage({
           </h1>
 
           <p className="mt-2 leading-7 text-black/70">
-            Send en anmodning om tilknytning til partsrepræsentanten.
+            Send en anmodning om tilknytning. Hvis den accepteres, kan partsrepræsentanten få adgang til dine oplysninger efter systemets adgangspolitikker. En tilknytning er ikke i sig selv en fuldmagt.
           </p>
         </div>
 
@@ -138,7 +147,9 @@ export default async function RepresentativeRequestPage({
               <textarea
                 name="message"
                 rows={8}
-                placeholder="Beskriv kort din situation eller hvorfor du ønsker tilknytning."
+                maxLength={2000}
+                aria-label="Besked til partsrepræsentanten"
+                placeholder="Beskriv kort, hvad du ønsker hjælp til. Undlad CPR-nummer og følsomme oplysninger."
                 className="rounded border border-funktion-line px-4 py-3"
               />
             </div>

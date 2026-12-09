@@ -173,6 +173,8 @@ export async function saveCitizenOnboardingStep(
   const supabase = await createClient();
 
   try {
+    const { data: onboarding, error: onboardingError } = await supabase.from("citizen_onboarding").select("onboarding_completed").eq("citizen_id", citizenId).maybeSingle();
+    if (onboardingError || !onboarding || onboarding.onboarding_completed) return { ok: false, message: "Introduktionen er allerede afsluttet eller kunne ikke kontrolleres. Brug din borgerportal." };
     if (step === 2) {
       const practiceWeekdayValues = selectedPracticeWeekdays(formData);
       const payload = {
