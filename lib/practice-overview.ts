@@ -31,7 +31,7 @@ function numericMinutes(value: unknown): number | null {
 
 export function practiceDiary(entry: DiaryEntry) {
   const fields = entry as unknown as Record<string, unknown>;
-  const practice = fields.had_practice_day === true || fields.was_practice_day === true;
+  const practice = (fields.had_practice_day ?? fields.was_practice_day) === true;
   const absence = fields.absence === true;
   const minutes = numericMinutes(fields.calculated_work_minutes ?? fields.total_work_minutes);
   const breaks = numericMinutes(fields.break_total_minutes ?? fields.break_length);
