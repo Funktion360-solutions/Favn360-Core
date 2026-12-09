@@ -284,6 +284,7 @@ export async function saveDiaryEntry(_previousState: SaveDiaryState, formData: F
     revalidatePath("/dashboard/borger");
     revalidatePath("/dashboard/admin");
     revalidatePath("/dagbog");
+    revalidatePath("/praktik");
     revalidatePath(`/dagbog/${data.id}`);
     revalidatePath(`/dagbog/${data.id}/rediger`);
 
