@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronRight, ContactRound, FolderOpen, HeartPulse, PenLine, Target, UsersRound } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronRight, ContactRound, FolderOpen, HeartPulse, PenLine, ShieldCheck, Target, UsersRound } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Section } from "@/components/Section";
@@ -146,6 +146,7 @@ export default async function CitizenDashboardPage() {
             { href: "/dokumenter", title: "Mine dokumenter", text: "Dokumentbibliotek og egne rapporter", icon: FolderOpen },
             { href: "/moeder", title: "Mine møder", text: "Forberedelse, egne noter og opfølgning", icon: UsersRound },
             { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
+            { href: "/rettigheder", title: "Mine rettigheder", text: "Registrerede valg, privatliv og kontakt", icon: ShieldCheck },
             { href: "/min-partsrepraesentant", title: "Min partsrepræsentant", text: "Samarbejde, tilknytning og anmodninger", icon: UsersRound }
           ].map(({ href, title, text, icon: Icon }) => (
             <Link key={href} href={href} className="focus-ring grid gap-2 rounded-xl border border-funktion-line bg-white p-5 shadow-calm hover:bg-funktion-pale">
