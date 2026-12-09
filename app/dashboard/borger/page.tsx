@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, FolderOpen, HeartPulse, PenLine, UsersRound } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronRight, ContactRound, FolderOpen, HeartPulse, PenLine, Target, UsersRound } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Section } from "@/components/Section";
@@ -140,6 +140,9 @@ export default async function CitizenDashboardPage() {
             { href: "/dagbog", title: "Min dagbog", text: "Skriv, fortsæt og find tidligere dage", icon: BookOpen },
             { href: "/hverdag", title: "Min hverdag", text: "Søvn, træthed, smerter og egne oplevelser", icon: HeartPulse },
             { href: "/praktik", title: "Min praktik", text: "Fremmøde, arbejdstid og ugeoverblik", icon: BriefcaseBusiness },
+            { href: "/udvikling", title: "Min udvikling", text: "Sammenlign perioder og se dine mål", icon: ChartNoAxesCombined },
+            { href: "/maal", title: "Mine mål", text: "Dine egne ønsker og målsætninger", icon: Target },
+            { href: "/kontakter", title: "Mine kontakter", text: "Kontaktpersoner og praktiske oplysninger", icon: ContactRound },
             { href: "/dokumenter", title: "Mine dokumenter", text: "Dokumentbibliotek og egne rapporter", icon: FolderOpen },
             { href: "/moeder", title: "Mine møder", text: "Forberedelse, egne noter og opfølgning", icon: UsersRound },
             { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
