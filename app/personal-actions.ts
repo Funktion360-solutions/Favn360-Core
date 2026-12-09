@@ -13,13 +13,17 @@ async function owner() {
   const user = await getCurrentUser();
   if (!user || user.role !== "citizen" || !hasSupabaseEnv()) return null;
   const { citizen } = await getCitizenByUserId(user.id);
-  return citizen;
+  if (!citizen) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("citizen_onboarding").select("onboarding_completed").eq("citizen_id", citizen.id).maybeSingle();
+  return !error && data?.onboarding_completed === true ? citizen : null;
 }
 
 export async function addGoal(_state: PersonalState, form: FormData): Promise<PersonalState> {
   const citizen = await owner();
   const payload = goalPayload(form.get("goal_type"), form.get("custom_goal") ?? "");
-  if (!citizen || !payload) return { ok: false, message: "Vælg et mål eller skriv et gyldigt eget mål." };
+  if (!citizen) return { ok: false, message: "Afslut først introduktionen til Favn360, eller kontrollér din profil." };
+  if (!payload) return { ok: false, message: "Vælg et mål eller skriv et gyldigt eget mål." };
   const supabase = await createClient();
   const { data: existing, error: readError } = await supabase.from("citizen_goals").select("goal_type,custom_goal,active").eq("citizen_id", citizen.id);
   if (readError) return { ok: false, message: "Eksisterende mål kunne ikke kontrolleres." };
@@ -34,7 +38,8 @@ export async function addGoal(_state: PersonalState, form: FormData): Promise<Pe
 export async function addContact(_state: PersonalState, form: FormData): Promise<PersonalState> {
   const citizen = await owner();
   const payload = contactPayload(Object.fromEntries(form.entries()));
-  if (!citizen || !payload) return { ok: false, message: "Kontrollér navn, kategori, e-mail og feltlængder." };
+  if (!citizen) return { ok: false, message: "Afslut først introduktionen til Favn360, eller kontrollér din profil." };
+  if (!payload) return { ok: false, message: "Kontrollér navn, kategori, e-mail og feltlængder." };
   const supabase = await createClient();
   const { error } = await supabase.from("citizen_contacts").insert({ ...payload, citizen_id: citizen.id });
   if (error) return { ok: false, message: "Kontakten kunne ikke gemmes." };
