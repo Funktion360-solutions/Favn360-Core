@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, CalendarDays, ChevronRight, PenLine, UsersRound } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, PenLine, UsersRound } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Section } from "@/components/Section";
@@ -135,9 +135,10 @@ export default async function CitizenDashboardPage() {
             <PenLine className="h-5 w-5" aria-hidden="true" /> Min dagbog <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </header>
-        <section aria-label="Dine værktøjer" className="grid gap-3 sm:grid-cols-3">
+        <section aria-label="Dine værktøjer" className="grid gap-3 sm:grid-cols-2">
           {[
             { href: "/dagbog", title: "Min dagbog", text: "Skriv, fortsæt og find tidligere dage", icon: BookOpen },
+            { href: "/praktik", title: "Min praktik", text: "Fremmøde, arbejdstid og ugeoverblik", icon: BriefcaseBusiness },
             { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
             { href: "/find-partsrepraesentant", title: "Find en partsrepræsentant", text: "Få støtte, hvis du ønsker det", icon: UsersRound }
           ].map(({ href, title, text, icon: Icon }) => (
