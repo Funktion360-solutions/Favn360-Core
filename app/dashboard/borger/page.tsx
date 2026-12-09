@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, PenLine, UsersRound } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, HeartPulse, PenLine, UsersRound } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Section } from "@/components/Section";
@@ -138,6 +138,7 @@ export default async function CitizenDashboardPage() {
         <section aria-label="Dine værktøjer" className="grid gap-3 sm:grid-cols-2">
           {[
             { href: "/dagbog", title: "Min dagbog", text: "Skriv, fortsæt og find tidligere dage", icon: BookOpen },
+            { href: "/hverdag", title: "Min hverdag", text: "Søvn, træthed, smerter og egne oplevelser", icon: HeartPulse },
             { href: "/praktik", title: "Min praktik", text: "Fremmøde, arbejdstid og ugeoverblik", icon: BriefcaseBusiness },
             { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
             { href: "/find-partsrepraesentant", title: "Find en partsrepræsentant", text: "Få støtte, hvis du ønsker det", icon: UsersRound }
