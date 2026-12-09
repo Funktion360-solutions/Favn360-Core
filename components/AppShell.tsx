@@ -12,6 +12,7 @@ const navItems = [
   { href: "/hverdag", label: "Min hverdag", icon: HeartPulse, roles: ["citizen"] },
   { href: "/praktik", label: "Min praktik", icon: BriefcaseBusiness, roles: ["citizen"] },
   { href: "/dokumenter", label: "Mine dokumenter", icon: FolderOpen, roles: ["citizen"] },
+  { href: "/min-partsrepraesentant", label: "Min partsrepræsentant", icon: UsersRound, roles: ["citizen"] },
   { href: "/moeder", label: "Mine møder", icon: UsersRound, roles: ["citizen"] },
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/feedback-beta", label: "Feedback & Beta", icon: MessageSquarePlus },
