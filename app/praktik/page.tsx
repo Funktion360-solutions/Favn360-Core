@@ -3,7 +3,7 @@ import { BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, BookOpen } 
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
 import { getCitizenByUserId } from "@/lib/citizens";
-import { fetchCitizenDiaryEntries } from "@/lib/diary-data";
+import type { DiaryEntry } from "@/types/database";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { copenhagenDateKey, copenhagenDateTimeToUtcIso, copenhagenTimeValue } from "@/app/kalender/time";
@@ -58,20 +58,22 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const { citizen, warning: citizenWarning } = hasSupabaseEnv() ? await getCitizenByUserId(user.id) : { citizen: null, warning: "Dine oplysninger kan ikke hentes lige nu." };
   let events: CalendarEvent[] = [];
   let employment: Employment | null = null;
+  let diaries: { data: DiaryEntry[]; warning: string | null } = { data: [], warning: null };
   let calendarWarning: string | null = null;
   let employmentWarning: string | null = null;
   if (citizen) {
     const supabase = await createClient();
-    const [calendar, profile] = await Promise.all([
+    const [calendar, profile, diaryResult] = await Promise.all([
       supabase.from("calendar_events").select("id,citizen_id,title,description,location,event_type,status,visibility,start_time,end_time,all_day").eq("citizen_id", citizen.id).eq("event_type", "practice").gte("start_time", copenhagenDateTimeToUtcIso(first, "00:00")).lt("start_time", copenhagenDateTimeToUtcIso(next, "00:00")).order("start_time", { ascending: true }),
-      supabase.from("citizen_employment").select("in_practice,practice_company,practice_start_date,practice_end_date,practice_hours_per_week,practice_contact_person").eq("citizen_id", citizen.id).maybeSingle()
+      supabase.from("citizen_employment").select("in_practice,practice_company,practice_start_date,practice_end_date,practice_hours_per_week,practice_contact_person").eq("citizen_id", citizen.id).maybeSingle(),
+      supabase.from("diary_entries").select("*").eq("citizen_id", citizen.id).gte("entry_date", first).lt("entry_date", next).order("entry_date", { ascending: true })
     ]);
     if (calendar.error) calendarWarning = "Praktikaftalerne kunne ikke hentes.";
     else events = ((calendar.data ?? []) as CalendarEvent[]).filter((event) => event.citizen_id === citizen.id);
     if (profile.error) employmentWarning = "Dine praktikoplysninger kunne ikke hentes fra din introduktionsprofil.";
     else employment = profile.data as Employment | null;
+    diaries = diaryResult.error ? { data: [], warning: "Dagbogsregistreringerne kunne ikke hentes." } : { data: (diaryResult.data ?? []) as DiaryEntry[], warning: null };
   }
-  const diaries = citizen ? await fetchCitizenDiaryEntries() : { data: [], warning: null };
   const entries = diaries.data.filter((entry) => entry.citizen_id === citizen?.id && entry.entry_date >= first && entry.entry_date < next);
   const days = Array.from({ length: 7 }, (_, index) => {
     const key = addPracticeDays(first, index);
