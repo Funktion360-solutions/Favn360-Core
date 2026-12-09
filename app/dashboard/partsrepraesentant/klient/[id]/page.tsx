@@ -11,6 +11,8 @@ import { eventStatuses, eventTypes, type CalendarEventStatus, type CalendarEvent
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildTrendData } from "@/lib/trend-data";
+import { meanScale, recordedScale } from "@/lib/everyday-overview";
+import { practiceDiary, practiceDuration } from "@/lib/practice-overview";
 
 const DOCUMENT_BUCKET = process.env.DOCUMENT_BUCKET_NAME ?? "favn360-documents";
 
@@ -307,49 +309,13 @@ export default async function RepresentativeClientPage({
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 50);
 
-  const practiceEntries =
-    diaryEntries?.filter(
-      (entry: any) =>
-        entry.had_practice_day ||
-        entry.was_practice_day ||
-        entry.actual_start_time ||
-        entry.calculated_work_minutes ||
-        entry.total_work_minutes ||
-        entry.absence
-    ) ?? [];
-
-  const completedPracticeDays = practiceEntries.filter((entry: any) => !entry.absence);
-  const absenceDays = practiceEntries.filter((entry: any) => entry.absence);
-
-  const totalWorkedMinutes = completedPracticeDays.reduce(
-    (sum: number, entry: any) => sum + (entry.calculated_work_minutes ?? entry.total_work_minutes ?? 0),
-    0
-  );
-
-  const averageFunctionLevel =
-    completedPracticeDays.length > 0
-      ? (
-          completedPracticeDays.reduce(
-            (sum: number, entry: any) => sum + (entry.functional_level ?? entry.function_level ?? 0),
-            0
-          ) / completedPracticeDays.length
-        ).toFixed(1)
-      : null;
-
-  const averagePressure =
-    completedPracticeDays.length > 0
-      ? (
-          completedPracticeDays.reduce(
-            (sum: number, entry: any) => sum + (entry.pressure_level ?? entry.work_pressure ?? 0),
-            0
-          ) / completedPracticeDays.length
-        ).toFixed(1)
-      : null;
-
-  const attendanceRate =
-    practiceEntries.length > 0
-      ? Math.round((completedPracticeDays.length / practiceEntries.length) * 100)
-      : null;
+  const practiceEntries = (diaryEntries ?? []).filter((entry: any) => practiceDiary(entry).practice || practiceDiary(entry).absence);
+  const completedPracticeDays = practiceEntries.filter((entry: any) => practiceDiary(entry).practice && !practiceDiary(entry).absence);
+  const absenceDays = practiceEntries.filter((entry: any) => practiceDiary(entry).absence);
+  const measured = completedPracticeDays.filter((entry: any) => practiceDiary(entry).minutes !== null);
+  const totalWorkedMinutes = measured.length ? measured.reduce((sum: number, entry: any) => sum + (practiceDiary(entry).minutes ?? 0), 0) : null;
+  const averageFunctionLevel = meanScale(completedPracticeDays.map((entry: any) => recordedScale(entry.functional_level ?? entry.function_level)));
+  const averagePressure = meanScale(completedPracticeDays.map((entry: any) => recordedScale(entry.pressure_level ?? entry.work_pressure)));
 
   return (
     <AppShell user={user}>
@@ -496,14 +462,14 @@ export default async function RepresentativeClientPage({
                       ) : null}
                     </div>
 
-                    <form action={deleteDocument.bind(null, citizen.id, document.id)}>
+                    {document.uploaded_by === user.id ? <form action={deleteDocument.bind(null, citizen.id, document.id)}>
                       <button
                         type="submit"
                         className="rounded border border-red-300 px-4 py-2 text-sm font-semibold text-red-700"
                       >
                         Slet
                       </button>
-                    </form>
+                    </form> : null}
                   </div>
                 </article>
               ))
@@ -517,17 +483,17 @@ export default async function RepresentativeClientPage({
 
         <Section
           title="Praktikoverblik"
-          description="Overblik fra beskæftigelsesdata, kalender og dagbogsregistreringer."
+          description="Baseret på de seneste højst 30 tilgængelige dagbøger, herunder eventuelle kladder. Manglende værdier tæller ikke som nul."
         >
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <PracticeCard title="I praktik" value={employment ? yesNo(employment.in_practice) : "Ingen data"} />
             <PracticeCard title="Planlagte praktik-events" value={practiceCalendarEvents.length} />
             <PracticeCard title="Registrerede praktikdage" value={practiceEntries.length} />
-            <PracticeCard title="Fremmøde" value={attendanceRate !== null ? `${attendanceRate}%` : "Ingen data"} />
-            <PracticeCard title="Gennemførte timer" value={`${(totalWorkedMinutes / 60).toFixed(1).replace(".", ",")} timer`} />
+            <PracticeCard title="Dage med registreret tid" value={measured.length} />
+            <PracticeCard title="Registreret tid inkl. pauser" value={practiceDuration(totalWorkedMinutes)} />
             <PracticeCard title="Fravær" value={absenceDays.length} />
-            <PracticeCard title="Gns. funktionsniveau" value={averageFunctionLevel?.replace(".", ",") ?? "Ingen data"} />
-            <PracticeCard title="Gns. belastning" value={averagePressure?.replace(".", ",") ?? "Ingen data"} />
+            <PracticeCard title="Gns. funktionsniveau" value={averageFunctionLevel?.toLocaleString("da-DK") ?? "Ingen data"} />
+            <PracticeCard title="Gns. belastning" value={averagePressure?.toLocaleString("da-DK") ?? "Ingen data"} />
           </div>
         </Section>
 
@@ -559,9 +525,9 @@ export default async function RepresentativeClientPage({
           )}
         </Section>
 
-        <Section title="Klientjournalnoter">
+        <Section title="Mine faglige samarbejdsnoter" description="Dine egne noter holdes adskilt fra borgerens dagbog.">
           <form action={createCaseNote.bind(null, citizen.id)} className="mb-6 grid gap-4 rounded border border-funktion-line p-4">
-            <select name="note_type" className="rounded border border-funktion-line px-4 py-3" defaultValue="observation">
+            <select name="note_type" aria-label="Notetype" className="rounded border border-funktion-line px-4 py-3" defaultValue="observation">
               <option value="meeting">Møde</option>
               <option value="phone">Telefon</option>
               <option value="observation">Observation</option>
@@ -570,18 +536,20 @@ export default async function RepresentativeClientPage({
               <option value="other">Andet</option>
             </select>
 
-            <input name="title" className="rounded border border-funktion-line px-4 py-3" placeholder="Titel" />
+            <input name="title" aria-label="Titel på samarbejdsnote" maxLength={160} className="rounded border border-funktion-line px-4 py-3" placeholder="Titel" />
 
             <textarea
               name="body"
+              aria-label="Samarbejdsnote"
+              maxLength={16000}
               rows={6}
               required
               className="rounded border border-funktion-line px-4 py-3"
-              placeholder="Skriv partsrepræsentantens journalnote her."
+              placeholder="Skriv dine egne faglige noter her."
             />
 
             <button type="submit" className="w-fit rounded bg-funktion-blue px-5 py-3 font-semibold text-white">
-              Gem journalnote
+              Gem samarbejdsnote
             </button>
           </form>
 
