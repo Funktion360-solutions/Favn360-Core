@@ -16,8 +16,9 @@
     "test:practice": "node --experimental-strip-types --test tests/practice-overview.test.mjs",
     "test:everyday": "node --experimental-strip-types --test tests/everyday-overview.test.mjs",
     "test:documents": "node --experimental-strip-types --test tests/document-center.test.mjs",
+    "test:meetings": "node --experimental-strip-types --test tests/meeting-center.test.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:release": "npm run check:secrets && npm run lint && npm run typecheck && npm run test:practice && npm run test:everyday && npm run test:documents && npm audit --audit-level=high && npm run build"
+    "check:release": "npm run check:secrets && npm run lint && npm run typecheck && npm run test:practice && npm run test:everyday && npm run test:documents && npm run test:meetings && npm audit --audit-level=high && npm run build"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.5.1",
