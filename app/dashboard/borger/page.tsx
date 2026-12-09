@@ -141,6 +141,7 @@ export default async function CitizenDashboardPage() {
             { href: "/hverdag", title: "Min hverdag", text: "Søvn, træthed, smerter og egne oplevelser", icon: HeartPulse },
             { href: "/praktik", title: "Min praktik", text: "Fremmøde, arbejdstid og ugeoverblik", icon: BriefcaseBusiness },
             { href: "/dokumenter", title: "Mine dokumenter", text: "Dokumentbibliotek og egne rapporter", icon: FolderOpen },
+            { href: "/moeder", title: "Mine møder", text: "Forberedelse, egne noter og opfølgning", icon: UsersRound },
             { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
             { href: "/find-partsrepraesentant", title: "Find en partsrepræsentant", text: "Få støtte, hvis du ønsker det", icon: UsersRound }
           ].map(({ href, title, text, icon: Icon }) => (
