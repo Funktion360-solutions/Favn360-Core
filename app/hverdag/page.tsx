@@ -26,6 +26,26 @@ function SummaryCard({ label, value, count }: { label: string; value: number | n
   return <div className="grid gap-3 rounded-2xl border border-funktion-line bg-white p-5 shadow-calm"><p className="text-sm font-medium text-black/65">{label}</p><p className="text-2xl font-semibold text-funktion-blue">{scaleLabel(value)}</p><p className="text-xs text-black/65">{count} dage med registreret værdi</p></div>;
 }
 
+function EverydayTrend({ label, days, read, first, period }: { label: string; days: EverydayDiary[]; read: (day: EverydayDiary) => number | null; first: string; period: number }) {
+  const values = new Map(days.map((day) => [day.date, read(day)]));
+  const points = Array.from({ length: period }, (_, i) => ({ date: addPracticeDays(first, i), x: 30 + i * 570 / (period - 1), value: values.get(addPracticeDays(first, i)) ?? null }));
+  const y = (value: number) => 126 - value * 11;
+  const hasValues = points.some((point) => point.value !== null);
+  return <div className="grid gap-3 rounded-xl border border-funktion-line p-3 sm:p-4">
+    <h3 className="font-semibold text-funktion-blue">{label}</h3>
+    {hasValues ? <svg viewBox="0 0 620 156" className="w-full" role="img" aria-label={label + " over tid. De præcise værdier findes nedenfor."}>
+      {[0, 5, 10].map((tick) => <g key={tick}><line x1="30" x2="600" y1={y(tick)} y2={y(tick)} stroke="currentColor" opacity=".14" /><text x="23" y={y(tick) + 4} textAnchor="end" fontSize="11" fill="currentColor">{tick}</text></g>)}
+      {points.map((point, index) => {
+        const previous = points[index - 1];
+        return point.value === null ? null : <g key={point.date}>{previous && previous.value !== null ? <line x1={previous.x} y1={y(previous.value)} x2={point.x} y2={y(point.value)} stroke="#141969" strokeWidth="2" /> : null}<circle cx={point.x} cy={y(point.value)} r={period > 30 ? 2 : 3.5} fill="#141969"><title>{dateLabel(point.date)}: {scaleLabel(point.value)}</title></circle></g>;
+      })}
+      <text x="30" y="146" fontSize="11" fill="currentColor">{dateLabel(points[0].date)}</text>
+      <text x="600" y="146" fontSize="11" fill="currentColor" textAnchor="end">{dateLabel(points[points.length - 1].date)}</text>
+    </svg> : <p className="text-sm text-black/65">Ingen værdier registreret i perioden.</p>}
+    <details className="rounded-lg bg-funktion-pale p-3"><summary className="focus-ring cursor-pointer text-sm font-medium text-funktion-blue">Se værdier for hver dag</summary><ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">{points.map((point) => <li key={point.date} className="flex items-center justify-between gap-2 rounded-md bg-white px-3 py-2"><span>{dateLabel(point.date)}</span><span className="font-medium">{point.value === null ? "Mangler" : scaleLabel(point.value)}</span></li>)}</ul></details>
+  </div>;
+}
+
 function DayCard({ day }: { day: EverydayDiary }) {
   return <details className="rounded-2xl border border-funktion-line bg-white p-4 sm:p-5">
     <summary className="focus-ring cursor-pointer font-semibold text-funktion-blue">
@@ -95,7 +115,7 @@ export default async function EverydayPage({ searchParams }: { searchParams: Pro
       <section className="grid gap-4 rounded-2xl border border-funktion-line bg-white p-4 sm:p-6">
         <h2 className="text-xl font-semibold text-funktion-blue">Mine registreringer over tid</h2>
         <p className="text-sm text-black/65">Daglige gennemsnit af de udfyldte værdier. Tomme felter og dage uden registrering tæller ikke som nul.</p>
-        {series.map((metric) => <div key={metric.key} className="grid gap-2"><h3 className="font-semibold">{metric.label}</h3><div className="grid gap-1" role="list" aria-label={metric.label}>{[...days].reverse().map((day) => <div key={day.id} role="listitem" className="grid grid-cols-[7rem_1fr_6rem] items-center gap-2 text-xs"><span>{dateLabel(day.date)}</span><div className="h-3 rounded-full bg-funktion-pale" aria-hidden="true">{metric.read(day) !== null ? <div className="h-3 rounded-full bg-funktion-blue" style={{ width: `${(metric.read(day) ?? 0) * 10}%` }} /> : null}</div><span className="text-right">{metric.read(day) === null ? "Mangler" : scaleLabel(metric.read(day))}</span></div>)}</div>{!days.length ? <p className="text-sm text-black/65">Ingen viste registreringer.</p> : null}</div>)}
+        {series.map((metric) => <EverydayTrend key={metric.key} label={metric.label} days={days} read={metric.read} first={first} period={period} />)}
       </section>
       <section className="grid gap-4 rounded-2xl border border-funktion-line bg-white p-4 sm:p-6">
         <h2 className="text-xl font-semibold text-funktion-blue">Praktikdage og øvrige dage</h2>
