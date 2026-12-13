@@ -1,6 +1,8 @@
+import { copenhagenDateKey } from "@/app/kalender/time";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
+import { getCitizenByUserId } from "@/lib/citizens";
 import { fetchDiaryEntryById, isDiaryLocked } from "@/lib/diary-data";
 import { DiaryForm } from "../../DiaryForm";
 
@@ -15,11 +17,12 @@ export default async function EditDiaryPage({ params }: EditDiaryPageProps) {
   const { id } = await params;
   const { data: entry } = await fetchDiaryEntryById(id);
 
-  if (!entry) {
+  const { citizen } = await getCitizenByUserId(user.id);
+  if (!entry || !citizen || entry.citizen_id !== citizen.id) {
     notFound();
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = copenhagenDateKey(new Date());
 
   if (entry.entry_date !== today || isDiaryLocked(entry)) {
     redirect(`/dagbog/${entry.id}`);

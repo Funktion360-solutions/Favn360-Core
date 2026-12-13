@@ -46,12 +46,12 @@ function ChartBlock({
 
             <XAxis dataKey="date" />
 
-            <YAxis domain={[0, 10]} />
+            <YAxis domain={dataKey === "workMinutes" ? [0, "auto"] : [0, 10]} />
 
             <Tooltip />
 
             <Line
-              type="monotone"
+              type="linear"
               dataKey={dataKey}
               stroke="#141969"
               strokeWidth={3}

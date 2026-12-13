@@ -1,3 +1,4 @@
+import { copenhagenDateKey } from "@/app/kalender/time";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PenLine } from "lucide-react";
@@ -85,7 +86,7 @@ export default async function DiaryDetailPage({ params }: DiaryDetailPageProps) 
     notFound();
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = copenhagenDateKey(new Date());
   const canEdit = user.role === "citizen" && entry.entry_date === today && !isDiaryLocked(entry);
 
   return (

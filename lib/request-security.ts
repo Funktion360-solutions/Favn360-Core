@@ -34,6 +34,8 @@ export async function canAccessCitizen(user: CurrentUser, citizenId: string) {
       .from("representative_profiles")
       .select("id")
       .eq("user_id", user.id)
+      .eq("approved_by_admin", true)
+      .eq("suspended", false)
       .maybeSingle();
     if (!representative) return false;
 

@@ -1,0 +1,52 @@
+name: R20a dependency candidate (review only)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/dependency-candidate.yml"
+      - "scripts/dependency-candidate.sh"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - name: Generate and test dependency candidate
+        run: bash scripts/dependency-candidate.sh
+      - name: Record candidate changes
+        if: always()
+        run: |
+          mkdir -p /tmp/favn360-candidate
+          git diff -- package.json package-lock.json > /tmp/favn360-candidate/dependencies.patch
+          cp package.json package-lock.json /tmp/favn360-candidate/
+          git rev-parse HEAD > /tmp/favn360-candidate/base-sha.txt
+          sha256sum package.json package-lock.json
+          git diff --stat -- package.json package-lock.json
+      - name: Upload review artifact (not a release)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r20a-dependency-candidate
+          path: /tmp/favn360-candidate/
+          retention-days: 7
+          if-no-files-found: error

@@ -13,20 +13,25 @@
     "start": "node scripts/validate-env.mjs && next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
+    "test:practice": "node --experimental-strip-types --test tests/practice-overview.test.mjs",
+    "test:everyday": "node --experimental-strip-types --test tests/everyday-overview.test.mjs",
+    "test:documents": "node --experimental-strip-types --test tests/document-center.test.mjs",
+    "test:meetings": "node --experimental-strip-types --test tests/meeting-center.test.mjs",
+    "test:personal": "node --experimental-strip-types --test tests/personal-tools.test.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:release": "npm run check:secrets && npm run lint && npm run typecheck && npm audit --audit-level=high && npm run build"
+    "check:release": "npm run check:secrets && npm run lint && npm run typecheck && npm run test:practice && npm run test:everyday && npm run test:documents && npm run test:meetings && npm run test:personal && npm audit --audit-level=high && npm run build"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.5.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.1",
     "lucide-react": "0.475.0",
-    "next": "16.3.6",
+    "next": "16.5.1",
     "openai": "7.23.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "recharts": "3.8.1",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.19.19",
@@ -34,7 +39,7 @@
     "@types/react-dom": "19.2.3",
     "autoprefixer": "10.6.1",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.6",
+    "eslint-config-next": "16.5.1",
     "postcss": "8.5.28",
     "tailwindcss": "3.4.19",
     "typescript": "5.9.3"

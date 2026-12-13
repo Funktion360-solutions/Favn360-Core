@@ -1,12 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Props = {
   citizenId: string;
 };
 
 export function DocumentUpload({ citizenId }: Props) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState("andet");
@@ -14,7 +17,9 @@ export function DocumentUpload({ citizenId }: Props) {
   const [message, setMessage] = useState("");
 
   async function uploadDocument() {
-    if (!file) return;
+    if (!file || busy) return;
+    if (file.size === 0 || file.size > 10 * 1024 * 1024 || !["application/pdf","image/jpeg","image/png"].includes(file.type)) { setMessage("Vælg en PDF-, JPEG- eller PNG-fil på højst 10 MB."); return; }
+    setBusy(true);
 
     setMessage("Uploader...");
 
@@ -24,29 +29,38 @@ export function DocumentUpload({ citizenId }: Props) {
     formData.append("category", category);
     formData.append("title", title);
 
+    try {
     const response = await fetch("/api/documents/upload", {
       method: "POST",
       body: formData
     });
 
     if (!response.ok) {
-      setMessage("Dokumentet kunne ikke uploades.");
+      const error = await response.json().catch(() => null);
+      setMessage(typeof error?.error === "string" ? error.error : "Dokumentet kunne ikke uploades.");
       return;
     }
 
     setFile(null);
     setTitle("");
     setMessage("Dokumentet er uploadet.");
-    window.location.reload();
+    if (inputRef.current) inputRef.current.value = "";
+    router.refresh();
+    } catch { setMessage("Forbindelsen blev afbrudt. Kontrollér dokumentbiblioteket, før du prøver igen."); } finally { setBusy(false); }
   }
 
   return (
     <div className="grid gap-4 rounded border border-funktion-line p-4">
       <div
-        onClick={() => inputRef.current?.click()}
+        onClick={() => { if (!busy) inputRef.current?.click(); }}
+        role="button"
+        tabIndex={0}
+        aria-disabled={busy}
+        onKeyDown={(event) => { if (!busy && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); inputRef.current?.click(); } }}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
+          if (busy) return;
           const droppedFile = event.dataTransfer.files?.[0];
           if (droppedFile) setFile(droppedFile);
         }}
@@ -77,6 +91,9 @@ export function DocumentUpload({ citizenId }: Props) {
       </div>
 
       <input
+        aria-label="Dokumenttitel"
+        maxLength={160}
+        disabled={busy}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         placeholder="Titel på dokument"
@@ -84,6 +101,8 @@ export function DocumentUpload({ citizenId }: Props) {
       />
 
       <select
+        aria-label="Dokumentkategori"
+        disabled={busy}
         value={category}
         onChange={(event) => setCategory(event.target.value)}
         className="rounded border border-funktion-line px-4 py-3"
@@ -99,13 +118,13 @@ export function DocumentUpload({ citizenId }: Props) {
       <button
         type="button"
         onClick={uploadDocument}
-        disabled={!file}
+        disabled={!file || busy}
         className="w-fit rounded bg-funktion-blue px-5 py-3 font-semibold text-white disabled:opacity-50"
       >
-        Upload dokument
+        {busy ? "Uploader..." : "Upload dokument"}
       </button>
 
-      {message ? <p className="text-sm text-black/70">{message}</p> : null}
+      {message ? <p role="status" className="text-sm text-black/70">{message}</p> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Download, Eye, FileText, X } from "lucide-react";
 
 const documentTypes = [
@@ -22,13 +23,13 @@ const contentOptions = [
   ["includeSignature", "Signaturfelt"],
   ["includeWatermark", "Vandmærke"],
   ["includeVersion", "Versionsnummer"],
-  ["includeCharts", "Grafer placeholder"]
+  ["includeCharts", "Grafer (ikke tilgængelige endnu)"]
 ] as const;
 
 const defaultContent = {
   includeCitizenEntries: true,
   includeAdminNotes: false,
-  includeAiSummary: true,
+  includeAiSummary: false,
   includeAttachments: false,
   includeSignature: true,
   includeWatermark: true,
@@ -49,6 +50,7 @@ export function PdfExportModal({
   disabled?: boolean;
   allowAdminNotes?: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [documentType, setDocumentType] = useState("Samlet praktik- og funktionsrapport");
@@ -115,6 +117,9 @@ export function PdfExportModal({
       }
 
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      router.refresh();
+    } catch {
+      setError("Forbindelsen blev afbrudt. Prøv igen.");
     } finally {
       setBusy(null);
     }
@@ -223,7 +228,7 @@ export function PdfExportModal({
               {step === 2 ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {contentOptions.map(([key, label]) => {
-                    const disabledOption = key === "includeAdminNotes" && !allowAdminNotes;
+                    const disabledOption = key === "includeCharts" || (key === "includeAdminNotes" && !allowAdminNotes);
                     return (
                       <label key={key} className="flex items-center gap-3 rounded border border-funktion-line px-4 py-3">
                         <input

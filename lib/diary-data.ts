@@ -1,3 +1,4 @@
+import { copenhagenDateKey } from "@/app/kalender/time";
 import { hasSupabaseEnv, isDemoMode } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyDatabaseError, type DataResult } from "@/lib/database-errors";
@@ -6,7 +7,7 @@ import type { Citizen, DiaryEntry } from "@/types/database";
 import { getCitizenByUserId } from "@/lib/citizens";
 
 function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return copenhagenDateKey(new Date());
 }
 
 export function isDiaryLocked(entry: DiaryEntry) {

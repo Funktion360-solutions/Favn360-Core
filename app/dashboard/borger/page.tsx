@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PenLine } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronRight, ContactRound, FolderOpen, HeartPulse, PenLine, ShieldCheck, Target, UsersRound } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Section } from "@/components/Section";
@@ -7,7 +7,6 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PdfExportModal } from "@/components/PdfExportModal";
 import { PdfVersionHistory } from "@/components/PdfVersionHistory";
 import { AiAnalysisPanel } from "@/components/AiAnalysisPanel";
-import { demoNotes } from "@/lib/demo-data";
 import { requireUser } from "@/lib/auth";
 import { fallbackSummary } from "@/lib/ai";
 import { fetchCitizenDiaryEntries } from "@/lib/diary-data";
@@ -117,7 +116,7 @@ export default async function CitizenDashboardPage() {
   }
 
   const { data: diaryEntries, warning } = await fetchCitizenDiaryEntries();
-  const summary = fallbackSummary(diaryEntries, demoNotes);
+  const summary = fallbackSummary(diaryEntries, []);
   const trendData = buildTrendData(diaryEntries);
   const latestEntry = diaryEntries[0] ?? null;
   const citizenName = citizen?.citizen_name ?? user.fullName;
@@ -128,25 +127,38 @@ export default async function CitizenDashboardPage() {
   return (
     <AppShell user={user}>
       <div className="grid gap-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold text-funktion-blue">Mit dashboard</h1>
-            <p className="mt-2 max-w-3xl leading-7 text-black/70">
-              Overblik for {citizenName}: dagens registrering, praktikplan, Favn360 Analyse og eksport.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/dagbog"
-              className="focus-ring inline-flex items-center gap-2 rounded bg-funktion-blue px-5 py-3 font-semibold text-white"
-            >
-              <PenLine className="h-5 w-5" />
-              Udfyld dagbog
+        <header className="rounded-2xl bg-funktion-blue p-6 text-white sm:p-8">
+          <p className="text-sm text-white/80">{new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: copenhagenTimeZone })}</p>
+          <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Velkommen, {citizenName}</h1>
+          <p className="mt-3 max-w-xl leading-7 text-white/90">Favn360 er dit eget sted til at skrive om din hverdag og praktik, samle dokumentation og holde styr på dine aftaler.</p>
+          <Link href="/dagbog" className="focus-ring mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-funktion-blue">
+            <PenLine className="h-5 w-5" aria-hidden="true" /> Min dagbog <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </header>
+        <section aria-label="Dine værktøjer" className="grid gap-3 sm:grid-cols-2">
+          {[
+            { href: "/dagbog", title: "Min dagbog", text: "Skriv, fortsæt og find tidligere dage", icon: BookOpen },
+            { href: "/hverdag", title: "Min hverdag", text: "Søvn, træthed, smerter og egne oplevelser", icon: HeartPulse },
+            { href: "/praktik", title: "Min praktik", text: "Fremmøde, arbejdstid og ugeoverblik", icon: BriefcaseBusiness },
+            { href: "/udvikling", title: "Min udvikling", text: "Sammenlign perioder og se dine mål", icon: ChartNoAxesCombined },
+            { href: "/maal", title: "Mine mål", text: "Dine egne ønsker og målsætninger", icon: Target },
+            { href: "/kontakter", title: "Mine kontakter", text: "Kontaktpersoner og praktiske oplysninger", icon: ContactRound },
+            { href: "/dokumenter", title: "Mine dokumenter", text: "Dokumentbibliotek og egne rapporter", icon: FolderOpen },
+            { href: "/moeder", title: "Mine møder", text: "Forberedelse, egne noter og opfølgning", icon: UsersRound },
+            { href: "/kalender", title: "Min kalender", text: "Praktik og personlige aftaler", icon: CalendarDays },
+            { href: "/rettigheder", title: "Mine rettigheder", text: "Registrerede valg, privatliv og kontakt", icon: ShieldCheck },
+            { href: "/min-partsrepraesentant", title: "Min partsrepræsentant", text: "Samarbejde, tilknytning og anmodninger", icon: UsersRound }
+          ].map(({ href, title, text, icon: Icon }) => (
+            <Link key={href} href={href} className="focus-ring grid gap-2 rounded-xl border border-funktion-line bg-white p-5 shadow-calm hover:bg-funktion-pale">
+              <Icon className="h-6 w-6 text-funktion-blue" aria-hidden="true" />
+              <span className="font-semibold text-funktion-blue">{title}</span>
+              <span className="text-sm leading-6 text-black/70">{text}</span>
             </Link>
-
-            <PdfExportModal citizenId={citizen?.id} citizenName={citizenName} disabled={!citizen} />
-          </div>
+          ))}
+        </section>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-funktion-line bg-white p-4">
+          <div><h2 className="font-semibold text-funktion-blue">Min dokumentation</h2><p className="text-sm text-black/70">Lav en rapport, når du har brug for den.</p></div>
+          <PdfExportModal citizenId={citizen?.id} citizenName={citizenName} disabled={!citizen} />
         </div>
 
         {warning ? (
@@ -179,39 +191,17 @@ export default async function CitizenDashboardPage() {
           </div>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-          <Section title="Seneste dagbog">
-            {latestEntry ? (
-              <DiaryEntryCard entry={latestEntry} />
-            ) : (
-              <p className="rounded border border-funktion-line p-4 text-sm leading-6 text-black/70">
-                Der er endnu ikke gemt dagbogsregistreringer.
-              </p>
-            )}
-          </Section>
-
-          <Section title="Noter">
-            {demoNotes.map((note) => (
-              <div key={note.id} className="rounded border border-funktion-line p-4">
-                <p className="text-sm font-semibold text-funktion-blue">
-                  {note.author_role === "administrator" || note.author_role === "admin"
-                    ? "Administrator"
-                    : "Borger"}{" "}
-                  · {new Date(note.created_at).toLocaleString("da-DK")}
-                </p>
-
-                <p className="mt-2 leading-7">{note.body}</p>
-              </div>
-            ))}
-          </Section>
-        </div>
+        <Section title="Seneste dagbog">
+          {latestEntry ? <DiaryEntryCard entry={latestEntry} /> : <p className="rounded-lg bg-funktion-pale p-4 text-sm leading-6">Du har endnu ikke gemt en dagbog. Start, når du har lyst.</p>}
+        </Section>
 
         <Section title="Tidligere dagbøger">
           {diaryEntries.length > 0 ? (
             <div className="grid gap-4">
-              {diaryEntries.map((entry) => (
+              {diaryEntries.slice(0, 5).map((entry) => (
                 <DiaryEntryCard key={entry.id} entry={entry} />
               ))}
+              <Link href="/dagbog#historik" className="focus-ring rounded-lg border border-funktion-line p-3 text-center font-semibold text-funktion-blue">Se alle mine dagbøger</Link>
             </div>
           ) : (
             <p className="rounded border border-funktion-line p-4 text-sm leading-6 text-black/70">

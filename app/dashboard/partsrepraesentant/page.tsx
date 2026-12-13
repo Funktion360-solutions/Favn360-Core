@@ -24,6 +24,7 @@ async function acceptRequest(requestId: string) {
   }
 
   revalidatePath("/dashboard/partsrepraesentant");
+  revalidatePath("/min-partsrepraesentant");
 }
 
 async function rejectRequest(requestId: string) {
@@ -42,6 +43,7 @@ async function rejectRequest(requestId: string) {
   }
 
   revalidatePath("/dashboard/partsrepraesentant");
+  revalidatePath("/min-partsrepraesentant");
 }
 function formatDate(value: string | null | undefined) {
   if (!value) return "Ikke angivet";
@@ -102,6 +104,9 @@ export default async function RepresentativeDashboardPage() {
     );
   }
 
+  if (!representative.approved_by_admin || representative.suspended) {
+    return <AppShell user={user}><Section title="Adgang til klientarbejdsområdet"><p>Din profil er ikke godkendt til klientarbejde eller er suspenderet. Kontakt Favn360 for afklaring.</p></Section></AppShell>;
+  }
   const { data: requestRows } = await supabase
     .from("representative_requests")
     .select("id,message,status,created_at,citizen_id")
@@ -148,6 +153,7 @@ export default async function RepresentativeDashboardPage() {
           .from("calendar_events")
           .select("id,citizen_id,title,event_type,status,location,start_time,end_time,all_day")
           .in("citizen_id", clientCitizenIds)
+          .neq("visibility", "private")
           .gte("start_time", now)
           .order("start_time", { ascending: true })
       : { data: [] };

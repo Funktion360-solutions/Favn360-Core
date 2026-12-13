@@ -944,7 +944,7 @@ export async function POST(request: Request) {
     const versionNumber = ((latestVersion as { version_number?: number } | null)?.version_number ?? 0) + 1;
     const fileName = `Favn360_${sanitizeFilePart(citizen.citizen_name)}_${sanitizeFilePart(input.documentType)}_${isoToday()}_v${versionNumber}.pdf`;
 
-    const { error: versionError } = await supabase.from("pdf_exports").insert({
+    const versionRecord = {
       citizen_id: citizen.id,
       exported_by: resolved.user.id,
       document_type: input.documentType,
@@ -954,11 +954,7 @@ export async function POST(request: Request) {
       file_name: fileName,
       file_path: null,
       options: input as unknown as Record<string, unknown>
-    });
-
-    if (versionError) {
-      return NextResponse.json({ error: friendlyDatabaseError(versionError, "PDF-versionen kunne ikke registreres.") }, { status: 500 });
-    }
+    };
 
     const blob = await pdf(
       <ExportPdf
@@ -975,6 +971,9 @@ export async function POST(request: Request) {
       />
     ).toBlob();
 
+    const { error: versionError } = await supabase.from("pdf_exports").insert(versionRecord);
+    if (versionError) return NextResponse.json({ error: friendlyDatabaseError(versionError, "PDF-versionen kunne ikke registreres.") }, { status: 500 });
+
     await writeAuditLog({
       action: "pdf_exported",
       actorId: resolved.user.id,
@@ -986,6 +985,8 @@ export async function POST(request: Request) {
     return new NextResponse(blob, {
       headers: {
         "Content-Type": "application/pdf",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
         "Content-Disposition": `${input.disposition === "inline" ? "inline" : "attachment"}; filename="${fileName}"`
       }
     });
